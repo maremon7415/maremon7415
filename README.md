@@ -9,12 +9,13 @@
   </tr>
 </table>
 
-**MD. Emon Miah** · Full-stack engineer · Next.js, TypeScript, Node.js, PostgreSQL · real-time systems, voice AI, payments<br />
-Building [San Uni Academy](https://sanuniacademy.com), a production LMS with its own live classroom
+**MD. Emon Miah** · Full-stack engineer · Next.js, TypeScript, Node.js, PostgreSQL · real-time, voice AI & payments
+
+<a href="https://sanuniacademy.com"><img src="./spotlight.svg" width="860" alt="Currently building San Uni Academy, a production LMS with its own live classroom" /></a>
 
 <h3><code>maremon7415 ~ % contributions --last-year</code></h3>
 
-<img src="./skyline.svg" width="860" alt="Contributions over the last year as a 3D skyline; the tallest towers are the busiest days" />
+<img src="./skyline.svg" width="860" alt="Contributions over the last year as a 3D skyline with weekday cadence; the tallest towers are the busiest days" />
 
 <h3><code>maremon7415 ~ % ls ~/projects</code></h3>
 
@@ -39,6 +40,10 @@ Building [San Uni Academy](https://sanuniacademy.com), a production LMS with its
 
 <sub>Click a card to open the project · <a href="https://github.com/maremon7415?tab=repositories">all repositories</a></sub>
 
+<h3><code>maremon7415 ~ % git log --oneline</code></h3>
+
+<img src="./recent.svg" width="860" alt="Recent commits across public repositories" />
+
 <h3><code>maremon7415 ~ % cat ~/stack</code></h3>
 
 <img src="./stack.svg" width="860" alt="Languages by share of code across my repositories, and the tools I use" />
@@ -49,6 +54,12 @@ Building [San Uni Academy](https://sanuniacademy.com), a production LMS with its
 
 <h3><code>maremon7415 ~ % contact</code></h3>
 
-<a href="https://emon.pro">emon.pro</a> · <a href="https://linkedin.com/in/emon15">LinkedIn</a> · <a href="mailto:maremon15@gmail.com">maremon15@gmail.com</a>
+<table>
+  <tr>
+    <td><a href="https://emon.pro"><img src="./contact/portfolio.svg" width="278" alt="Portfolio: emon.pro" /></a></td>
+    <td><a href="https://linkedin.com/in/emon15"><img src="./contact/linkedin.svg" width="278" alt="LinkedIn: linkedin.com/in/emon15" /></a></td>
+    <td><a href="mailto:maremon15@gmail.com"><img src="./contact/email.svg" width="278" alt="Email: maremon15@gmail.com" /></a></td>
+  </tr>
+</table>
 
 </div>

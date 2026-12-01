@@ -38,7 +38,7 @@ preview:
 	$(PY) -m http.server $(PORT) --bind 127.0.0.1
 
 check: art
-	$(PY) -c "import glob, xml.dom.minidom as m; fs = glob.glob('*.svg') + glob.glob('projects/*.svg'); [m.parse(f) for f in fs]; print(len(fs), 'SVGs parse')"
+	$(PY) -c "import glob, xml.dom.minidom as m; fs = glob.glob('*.svg') + glob.glob('projects/*.svg') + glob.glob('contact/*.svg'); [m.parse(f) for f in fs]; print(len(fs), 'SVGs parse')"
 
 publish:
 	@test -n "$(m)" || (echo 'usage: make publish m="what changed"' && exit 1)

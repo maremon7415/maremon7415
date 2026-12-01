@@ -6,6 +6,7 @@ Set STATIC=1 to write frames without animation (for previews).
 import datetime as dt
 import html
 import json
+import math
 import os
 import re
 import urllib.request
@@ -80,14 +81,17 @@ def stats_card(days, s):
         ("per active day", f"{avg:.1f}", "average", "#e6edf3"),
     ]
     parts, clips = [], []
-    cw, ch, gx, gy = 213, 60, 24, 44
+    cw, ch, gx, gy = 213, 58, 24, 48
     for i, (label, value, unit, color) in enumerate(cells):
         x, y = gx + (i % 2) * (cw + 16), gy + (i // 2) * (ch + 10)
         clips.append(f'<clipPath id="n{i}"><rect x="{x}" y="{y + 18}" width="{cw}" height="34"/></clipPath>')
         num, end = number_svg(value, x + 14, y + 46, 26, color, 300 + i * 120)
+        is_streak = i == 0 and s["current"] > 0
+        stroke = "#238636" if is_streak else "#21262d"
+        dot = f'<circle cx="{x + cw - 14}" cy="{y + 14}" r="3.5" fill="#39d353" class="dot"/>' if is_streak else ""
         parts.append(
-            f'<g class="cell" style="animation-delay:{150 + i * 90}ms"><rect x="{x}" y="{y}" width="{cw}" height="{ch}" rx="8" fill="#161b22" stroke="#21262d"/>'
-            f'<text x="{x + 14}" y="{y + 17}" class="l">{label}</text>'
+            f'<g class="cell" style="animation-delay:{150 + i * 90}ms"><rect x="{x}" y="{y}" width="{cw}" height="{ch}" rx="8" fill="#161b22" stroke="{stroke}"/>'
+            f'{dot}<text x="{x + 14}" y="{y + 17}" class="l">{label}</text>'
             f'<g clip-path="url(#n{i})">{num}</g>'
             f'<text x="{end + 6:.1f}" y="{y + 46}" class="u">{html.escape(unit)}</text></g>'
         )
@@ -96,14 +100,20 @@ def stats_card(days, s):
     for d in days:
         months[d["date"][:7]] = months.get(d["date"][:7], 0) + d["count"]
     keys = sorted(months)[-12:]
-    top = max(months[k] for k in keys) or 1
-    bx, base, bw, bh = gx, h - 30, 30, 58
-    parts.append(f'<text x="{gx}" y="{base - bh - 12}" class="l">contributions per month</text>')
+    top_k = max(keys, key=lambda k: months[k])
+    top = months[top_k] or 1
+    top_label = dt.date.fromisoformat(top_k + "-01").strftime("%b")
+    bx, base, bw, bh = gx, h - 30, 30, 56
+    parts.append(
+        f'<text x="{gx}" y="{base - bh - 12}" class="l">contributions per month</text>'
+        f'<text x="{w - gx}" y="{base - bh - 12}" class="u" text-anchor="end">peak: {top:,} in {top_label}</text>'
+        f'<line x1="{gx}" y1="{base + 1}" x2="{w - gx}" y2="{base + 1}" stroke="#21262d"/>'
+    )
     for i, k in enumerate(keys):
         v = months[k]
-        hh = max(2, v / top * bh)
+        hh = 2 if v == 0 else max(4, math.sqrt(v / top) * bh)
         x = bx + i * (bw + 7.4)
-        fill = "#39d353" if v == top else "#26a641" if v > top / 2 else "#006d32"
+        fill = "#39d353" if v == top else "#26a641" if v > top / 3 else "#006d32" if v > 0 else "#161b22"
         parts.append(
             f'<rect class="bar" style="animation-delay:{900 + i * 70}ms" x="{x:.1f}" y="{base - hh:.1f}" width="{bw}" height="{hh:.1f}" rx="3" fill="{fill}"><title>{v} in {k}</title></rect>'
             f'<text x="{x + bw / 2:.1f}" y="{base + 16}" class="m" text-anchor="middle">{dt.date.fromisoformat(k + "-01").strftime("%b")[0]}</text>'
@@ -112,10 +122,18 @@ def stats_card(days, s):
 .cell{animation:in .5s ease-out both}
 .roll{animation:roll 1.1s cubic-bezier(.2,.8,.2,1) both}
 .bar{animation:grow .7s cubic-bezier(.2,.8,.2,1) both;transform-box:fill-box;transform-origin:50% 100%}
+.dot{animation:blink 2.2s ease-in-out infinite}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes roll{from{transform:none}to{transform:translateY(var(--y))}}
 @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-@media (prefers-reduced-motion:reduce){.cell,.roll,.bar{animation:none}.roll{transform:translateY(var(--y))}}"""
+@keyframes blink{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.cell,.roll,.bar,.dot{animation:none}.roll{transform:translateY(var(--y))}}"""
+    dots = (
+        f'<circle cx="{w - 44}" cy="22" r="3.5" fill="#ff5f56" opacity=".65"/>'
+        f'<circle cx="{w - 32}" cy="22" r="3.5" fill="#ffbd2e" opacity=".65"/>'
+        f'<circle cx="{w - 20}" cy="22" r="3.5" fill="#27c93f" opacity=".65"/>'
+        f'<line x1="1" y1="36" x2="{w - 1}" y2="36" stroke="#1b222c"/>'
+    )
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{s['total']} contributions, current streak {s['current']} days, longest {s['longest']} days">
 <defs>{"".join(clips)}</defs>
 <style>
@@ -126,7 +144,8 @@ text{{font-family:{FONT}}}
 .m{{font-size:10px;fill:#7d8590}}{anim}
 </style>
 <rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="10" fill="#0d1117" stroke="#30363d"/>
-<text x="{gx}" y="28" class="h"><tspan fill="#39d353">maremon7415</tspan> ~ % gh stats</text>
+<text x="{gx}" y="25" class="h"><tspan fill="#39d353">maremon7415</tspan> ~ % gh stats</text>
+{dots}
 {"".join(parts)}
 </svg>
 """
