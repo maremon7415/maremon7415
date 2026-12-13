@@ -43,7 +43,7 @@ check: art
 publish:
 	@test -n "$(m)" || (echo 'usage: make publish m="what changed"' && exit 1)
 	git add -A
-	git commit -m "$(m)"
+	git diff --cached --quiet && echo "nothing changed, skipping commit" || git commit -m "$(m)"
 	git push
 
 streak:
