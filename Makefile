@@ -25,7 +25,7 @@ setup:
 
 art:
 	$(PY) scripts/build_art.py
-	GITHUB_TOKEN=$(TOKEN) $(PY) scripts/build_sections.py
+	@GITHUB_TOKEN=$(TOKEN) $(PY) scripts/build_sections.py
 
 portrait:
 	$(VENV)/bin/python scripts/make_portrait.py $(PHOTO) >/dev/null
