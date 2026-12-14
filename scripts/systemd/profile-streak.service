@@ -1,5 +1,6 @@
 [Unit]
 Description=Keep the GitHub contribution streak (profile art refresh)
+Wants=network-online.target
 After=network-online.target
 
 [Service]
