@@ -5,4 +5,5 @@ After=network-online.target
 
 [Service]
 Type=oneshot
+Environment=TZ=Asia/Dhaka
 ExecStart=%h/projects/readme/scripts/streak.sh

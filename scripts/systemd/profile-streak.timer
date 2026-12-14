@@ -2,9 +2,9 @@
 Description=Check the GitHub streak three times each evening
 
 [Timer]
-OnCalendar=*-*-* 18:00:00
-OnCalendar=*-*-* 21:00:00
-OnCalendar=*-*-* 23:15:00
+OnCalendar=*-*-* 18:00:00 Asia/Dhaka
+OnCalendar=*-*-* 21:00:00 Asia/Dhaka
+OnCalendar=*-*-* 23:15:00 Asia/Dhaka
 Persistent=true
 RandomizedDelaySec=120
 
