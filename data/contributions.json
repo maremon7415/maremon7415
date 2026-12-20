@@ -1,51 +1,16 @@
 {
  "stats": {
-  "total": 4959,
-  "current": 26,
+  "total": 5003,
+  "current": 27,
   "longest": 51,
   "best": {
    "date": "2026-11-17",
    "level": 4,
    "count": 278
   },
-  "active": 232
+  "active": 233
  },
  "days": [
-  {
-   "date": "2025-12-14",
-   "level": 0,
-   "count": 0
-  },
-  {
-   "date": "2025-12-15",
-   "level": 0,
-   "count": 0
-  },
-  {
-   "date": "2025-12-16",
-   "level": 0,
-   "count": 0
-  },
-  {
-   "date": "2025-12-17",
-   "level": 0,
-   "count": 0
-  },
-  {
-   "date": "2025-12-18",
-   "level": 0,
-   "count": 0
-  },
-  {
-   "date": "2025-12-19",
-   "level": 0,
-   "count": 0
-  },
-  {
-   "date": "2025-12-20",
-   "level": 0,
-   "count": 0
-  },
   {
    "date": "2025-12-21",
    "level": 0,
@@ -1724,12 +1689,12 @@
   {
    "date": "2026-11-21",
    "level": 4,
-   "count": 215
+   "count": 219
   },
   {
    "date": "2026-11-22",
    "level": 1,
-   "count": 1
+   "count": 5
   },
   {
    "date": "2026-11-23",
@@ -1864,7 +1829,12 @@
   {
    "date": "2026-12-19",
    "level": 2,
-   "count": 71
+   "count": 82
+  },
+  {
+   "date": "2026-12-20",
+   "level": 1,
+   "count": 25
   }
  ]
 }
