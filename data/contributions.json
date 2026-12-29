@@ -1,14 +1,14 @@
 {
  "stats": {
-  "total": 5898,
-  "current": 35,
+  "total": 5911,
+  "current": 36,
   "longest": 51,
   "best": {
    "date": "2026-12-23",
    "level": 4,
    "count": 508
   },
-  "active": 240
+  "active": 241
  },
  "days": [
   {
@@ -1838,6 +1838,11 @@
   },
   {
    "date": "2026-12-28",
+   "level": 1,
+   "count": 13
+  },
+  {
+   "date": "2026-12-29",
    "level": 1,
    "count": 11
   }
