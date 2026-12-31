@@ -137,7 +137,7 @@ def svg(rows):
     done = 0.18 + len(rows) * 0.036 + 0.5
     shine = "" if STATIC else f"""
 <mask id="band"><rect x="-120" y="38" width="120" height="{H - 38}" fill="url(#bandg)">
-<animateTransform attributeName="transform" type="translate" values="0 0;{W + 240} 0;{W + 240} 0" keyTimes="0;.45;1" dur="6.5s" begin="{done:.1f}s" repeatCount="indefinite"/></rect></mask>
+<animateTransform attributeName="transform" type="translate" values="0 0;{W + 240} 0;{W + 240} 0" keyTimes="0;.45;1" dur="6.5s" begin="{done:.1f}s" repeatCount="1"/></rect></mask>
 <linearGradient id="bandg"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>"""
     glow = "" if STATIC else f'<rect x="1" y="38" width="{W - 2}" height="{H - 39}" rx="9" fill="#39d353" fill-opacity=".10" mask="url(#band)"/>'
     dots = (

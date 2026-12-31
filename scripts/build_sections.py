@@ -1,10 +1,11 @@
 """Build the sections below the hero, in the hero's style, from live GitHub data:
-spotlight.svg, skyline.svg (3D contributions + weekday cadence), projects/*.svg,
-recent.svg (live git log), stack.svg, journey.svg, contact/*.svg.
+obsidra.svg, spotlight.svg, skyline.svg (3D contributions + weekday cadence), projects/*.svg,
+recent.svg (live git log), stack.svg, journey.svg. contact/*.svg are static files, edited by hand.
 
 Standard library only. Run: GITHUB_TOKEN=... python3 scripts/build_sections.py
 (the token only raises the API rate limit; public data works without it). STATIC=1 freezes animation.
 """
+import base64
 import datetime as dt
 import html
 import json
@@ -15,12 +16,22 @@ import textwrap
 import time
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_art import FONT, PALETTE, ROOT, STATIC, USER, fetch_days, stats  # noqa: E402
+from build_art import FONT, PALETTE, ROOT, SKELETON_CSS, STATIC, USER, fetch_days, skeleton, stats  # noqa: E402
 
 BG, LINE, MUTED, TEXT, GREEN = "#0d1117", "#30363d", "#7d8590", "#e6edf3", "#39d353"
 W = 860
+
+FEATURED = {
+    "repo": "obsidra",
+    "title": "Obsidra",
+    "pitch": "A fast, good-looking file manager for every Linux distro. Opens PDFs, documents, archives and media right in the window.",
+    "stack": ["Rust", "GTK 4", "libadwaita", "Wayland", "X11"],
+    "install": "AppImage · .deb · .rpm · Arch package",
+    "shot": "assets/obsidra.webp",  # 824px wide; an SVG in an <img> can only show embedded pictures
+}
 
 SPOTLIGHT = {
     "title": "San Uni Academy",
@@ -30,17 +41,18 @@ SPOTLIGHT = {
     "stack": ["Next.js", "TypeScript", "LiveKit", "PostgreSQL", "Bunny Stream", "SSLCommerz", "Stripe"],
 }
 
-# repo, title, one-line pitch, live link (None = use the repo's homepage), domain tag
+# repo, title, one-line pitch, live link (None = source only), domain tag
 PROJECTS = [
-    ("dent_assis", "Dent-Assist", "AI voice receptionist for dental clinics: books visits, triages symptoms, talks live.", None, "VOICE AI"),
-    ("project-pulse", "Project Pulse", "Project health monitoring with automated health checks and a repository risk-scoring engine.", None, "DEVTOOLS"),
-    ("codeBridge_live", "CodeBridge Live", "Collaborative dev workspace with live code execution and synced editor state.", None, "COLLAB"),
-    ("bismillah_agro", "Bismillah Agro", "Agricultural analytics dashboard with live farm metrics and inventory tracking.", None, "ANALYTICS"),
-    ("EvidenceVault_RequestFulfillmentUI", "Evidence Vault", "Enterprise evidence tracking with artifact versioning and buyer request resolution.", None, "ENTERPRISE"),
-    ("FullStackEcommece", "Full-Stack Store", "Clothing store with catalog, cart and checkout on a Node and Express API.", None, "E-COMMERCE"),
-    ("chat_app", "Chit-Chat", "Real-time messaging with typing indicators and delivery receipts.", "https://chitchat-1h8wz.sevalla.app", "REALTIME"),
-    ("holy_quran", "Holy Quran", "A fast, clean Quran reader for the web.", None, "WEB APP"),
+    ("querymancer", "Querymancer", "Free database manager for Linux and Windows, for SQL, MongoDB and Redis. A fork of DBX.", None, "OPEN SOURCE"),
+    ("hyaline", "Hyaline", "A liquid-glass desktop for KDE Plasma 6: top bar, control island, dock and widgets.", None, "OPEN SOURCE"),
+    ("holy_quran", "Noor Quran", "Ad-free Quran reader with word-by-word recitation, tafsir and search by meaning.", "https://noorquran.io", "WEB APP"),
+    ("dent_assis", "Dent-Assist", "AI voice receptionist for dental clinics: books visits, triages symptoms, talks live.", "https://dent.emon.pro", "VOICE AI"),
+    ("codeBridge_live", "CodeBridge Live", "Collaborative dev workspace with live code execution and synced editor state.", "https://code-bridge-one.vercel.app", "COLLAB"),
+    ("bismillah_agro", "Bismillah Agro", "Bilingual store for organic products, in Bangla and English, on Next.js and Supabase.", None, "E-COMMERCE"),
 ]
+
+# Mostly another project's code, so it stays out of the language shares (GitHub does not mark it as a fork).
+NOT_MY_CODE = {"querymancer"}
 
 TOOLS = [
     ("frontend", ["Next.js", "React", "Tailwind", "Redux", "GSAP"]),
@@ -58,17 +70,11 @@ JOURNEY = [
     ("2020 – 2024", "Diploma in Computer Science & Engineering", "Habiganj Polytechnic Institute", "completed", "edu"),
 ]
 
-CONTACTS = [
-    ("portfolio", "PORTFOLIO", "emon.pro", "↗"),
-    ("linkedin", "LINKEDIN", "linkedin.com/in/emon15", "in"),
-    ("email", "EMAIL", "maremon15@gmail.com", "@"),
-]
-
 LANG_COLORS = {
     "TypeScript": "#3178c6", "JavaScript": "#f1e05a", "HTML": "#e34c26", "CSS": "#663399",
     "Python": "#3572A5", "PHP": "#4F5D95", "Shell": "#89e051", "PLpgSQL": "#336791",
     "SCSS": "#c6538c", "Dockerfile": "#384d54", "Makefile": "#427819", "Vue": "#41b883",
-    "Go": "#00ADD8", "Rust": "#dea584", "Java": "#b07219",
+    "Go": "#00ADD8", "Rust": "#dea584", "Java": "#b07219", "QML": "#44a51c", "C++": "#f34b7d",
 }
 
 
@@ -108,15 +114,60 @@ def chrome(w, cmd):
 
 def frame(w, h, body, style, label):
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{esc(label)}">
-<style>text{{font-family:{FONT}}}.cmd{{font-size:12px;font-weight:600;fill:{MUTED}}}{style}</style>
+<style>text{{font-family:{FONT}}}.cmd{{font-size:12px;font-weight:600;fill:{MUTED}}}{style}{SKELETON_CSS}</style>
 <rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="10" fill="{BG}" stroke="{LINE}"/>
-{body}
+{skeleton(w, h)}
+<g class="bd">{body}</g>
 </svg>
 """
 
 
 def motion(css):
     return "" if STATIC else css
+
+
+# ---------- featured open-source project ----------
+def featured(info, releases, most_starred):
+    h, f = 330, FEATURED
+    with open(os.path.join(ROOT, f["shot"]), "rb") as img:
+        shot = base64.b64encode(img.read()).decode()
+    badge = "★ MOST STARRED" if most_starred else "OPEN SOURCE"
+    bw = len(badge) * 6.4 + 20
+    downloads = sum(a["download_count"] for r in releases for a in r["assets"])
+    tiles = ""
+    for i, (value, label) in enumerate([
+        (f"★ {info['stargazers_count']:,}", "GitHub stars"),
+        (f"{downloads:,}", "downloads"),
+        (releases[0]["tag_name"] if releases else "—", "latest release"),
+    ]):
+        x = 24 + i * 124
+        tiles += (f'<rect x="{x}" y="184" width="116" height="54" rx="8" fill="#161b22" stroke="{"#21262d" if i else "#238636"}"/>'
+                  f'<text x="{x + 12}" y="209" class="n" fill="{TEXT if i else GREEN}">{esc(value)}</text>'
+                  f'<text x="{x + 12}" y="227" class="m">{label}</text>')
+    chips, x = "", 24
+    for t in f["stack"]:
+        cw = len(t) * 6.4 + 16
+        chips += (f'<rect x="{x:.0f}" y="252" width="{cw:.0f}" height="20" rx="10" fill="#161b22" stroke="{LINE}"/>'
+                  f'<text x="{x + cw / 2:.0f}" y="266" class="c" text-anchor="middle">{esc(t)}</text>')
+        x += cw + 6
+    pitch = "".join(f'<text x="24" y="{132 + i * 17}" class="p">{esc(l)}</text>' for i, l in enumerate(textwrap.wrap(f["pitch"], 50)[:3]))
+    body = (
+        chrome(W, f"open ~/{f['repo']}")
+        + f'<rect x="24" y="54" width="{bw:.0f}" height="20" rx="10" fill="#0e4429" stroke="#238636"/>'
+        + f'<text x="{24 + bw / 2:.0f}" y="67" class="st" text-anchor="middle">{badge}</text>'
+        + f'<text x="24" y="110" class="t">{esc(f["title"])}</text>'
+        + pitch + tiles + chips
+        + f'<text x="24" y="294" class="m">{esc(f["install"])}</text>'
+        + f'<text x="24" y="312" class="lk">↗ github.com/{USER}/{f["repo"]}</text>'
+        + '<clipPath id="s"><rect x="424" y="54" width="412" height="258" rx="8"/></clipPath>'
+        + f'<g class="shot"><image href="data:image/webp;base64,{shot}" x="424" y="54" width="412" height="258" preserveAspectRatio="xMidYMid slice" clip-path="url(#s)"/>'
+        + f'<rect x="424" y="54" width="412" height="258" rx="8" fill="none" stroke="{LINE}"/></g>'
+    )
+    style = f""".st{{font-size:9px;font-weight:700;fill:{GREEN};letter-spacing:.08em}}.t{{font-size:30px;font-weight:700;fill:{TEXT}}}.p{{font-size:12px;fill:#9da7b3}}.n{{font-size:17px;font-weight:700}}.m{{font-size:10px;fill:{MUTED}}}.c{{font-size:10.5px;fill:#c9d1d9}}.lk{{font-size:11px;font-weight:600;fill:{GREEN}}}""" + motion("""
+.shot{animation:up .7s .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.shot{animation:none}}""")
+    return frame(W, h, body, style, f"{f['title']}: {f['pitch']} {info['stargazers_count']} stars, {downloads} downloads")
 
 
 # ---------- flagship spotlight ----------
@@ -145,7 +196,7 @@ def spotlight():
     )
     style = f""".st{{font-size:9px;font-weight:700;fill:{GREEN};letter-spacing:.08em}}.t{{font-size:17px;font-weight:700;fill:{TEXT}}}.lk{{font-size:11px;font-weight:600;fill:{GREEN}}}.p{{font-size:12px;fill:#9da7b3}}.c{{font-size:10.5px;fill:#c9d1d9}}""" + motion("""
 .chip{animation:pop .45s cubic-bezier(.2,.8,.2,1) both;transform-box:fill-box;transform-origin:center}
-.dot{animation:blink 2s ease-in-out infinite}
+.dot{animation:blink 2s ease-in-out 3}
 @keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
 @keyframes blink{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.chip,.dot{animation:none}}""")
@@ -167,27 +218,28 @@ def skyline(days, s):
         w, wd = (day - start).days // 7, (day.weekday() + 1) % 7
         wd_totals[wd] += d["count"]
         cells.append((w, wd, d, day))
-    cells.sort(key=lambda c: (c[0] + c[1], c[0]))  # painter's order: back to front
+    cells.sort(key=lambda c: c[:2])  # week by week: a later week never hides behind an earlier one
     k = 0.84
-    out = []
+    ax, ay, bx, by = ux * k, uy * k, vx * k, vy * k
+    roof = f"l{ax:.1f} {ay:.1f} {bx:.1f} {by:.1f} {-ax:.1f} {-ay:.1f}z"
+    weeks = {}
     best_top = None
     for w, wd, d, day in cells:
-        px, py = ox + w * ux + wd * vx, oy + w * uy + wd * vy
-        b = [(px, py), (px + ux * k, py + uy * k), (px + (ux + vx) * k, py + (uy + vy) * k), (px + vx * k, py + vy * k)]
         hh = 2 if not d["count"] else 4 + math.sqrt(d["count"] / top) * maxh
-        t = [(x, y - hh) for x, y in b]
-        col = PALETTE[d["level"]] if d["count"] else "#1b222c"
-        pts = lambda ps: " ".join(f"{x:.1f},{y:.1f}" for x, y in ps)
-        faces = (f'<polygon points="{pts([t[1], t[2], b[2], b[1]])}" fill="{shade(col, .52)}"/>'
-                 f'<polygon points="{pts([t[3], t[2], b[2], b[3]])}" fill="{shade(col, .78)}"/>'
-                 f'<polygon points="{pts(t)}" fill="{shade(col, 1.22)}"><title>{d["count"]} on {d["date"]}</title></polygon>')
-        if d["count"]:
-            delay = "" if STATIC else f' style="animation-delay:{w * 28 + wd * 12}ms"'
-            out.append(f'<g class="b"{delay}>{faces}</g>')
-        else:
-            out.append(faces)
+        x, y = ox + w * ux + wd * vx, oy + w * uy + wd * vy - hh
+        lv = d["level"] if d["count"] else 0
+        weeks.setdefault(w, []).append(
+            f'<path class="r{lv}" d="M{x + ax:.1f} {y + ay:.1f}l{bx:.1f} {by:.1f}v{hh:.1f}l{-bx:.1f} {-by:.1f}z"/>'
+            f'<path class="l{lv}" d="M{x + bx:.1f} {y + by:.1f}l{ax:.1f} {ay:.1f}v{hh:.1f}l{-ax:.1f} {-ay:.1f}z"/>'
+            f'<path class="t{lv}" d="M{x:.1f} {y:.1f}{roof}"/>')
         if d is s["best"]:
-            best_top = ((t[0][0] + t[2][0]) / 2, (t[0][1] + t[2][1]) / 2)
+            best_top = (x + (ax + bx) / 2, y + (ay + by) / 2)
+    out = []
+    for w, faces in weeks.items():
+        delay = "" if STATIC else f' style="animation-delay:{250 + w * 18}ms"'
+        out.append(f'<g class="b"{delay}>{"".join(faces)}</g>')
+    shades = "".join(f".{face}{i}{{fill:{shade(c, dim)}}}" for i, c in enumerate(["#1b222c"] + PALETTE[1:])
+                     for face, dim in (("r", .52), ("l", .78), ("t", 1.22)))
     # month labels along the front edge
     months, seen = [], set()
     for w, wd, d, day in sorted(cells):
@@ -220,7 +272,7 @@ def skyline(days, s):
         fill = GREEN if val == wd_max else "#26a641" if val > wd_max * 0.65 else "#006d32"
         delay = "" if STATIC else f' style="animation-delay:{800 + i * 70}ms"'
         cadence.append(
-            f'<rect class="cb"{delay} x="{bx_i:.1f}" y="{bar_base - bh:.1f}" width="18" height="{bh:.1f}" rx="2.5" fill="{fill}"><title>{wd_names[i]}: {val:,}</title></rect>'
+            f'<rect class="cb"{delay} x="{bx_i:.1f}" y="{bar_base - bh:.1f}" width="18" height="{bh:.1f}" rx="2.5" fill="{fill}"/>'
             f'<text x="{bx_i + 9:.1f}" y="{bar_base + 12}" class="m" text-anchor="middle">{wd_names[i][0]}</text>'
         )
 
@@ -232,10 +284,11 @@ def skyline(days, s):
             + "".join(cadence)
             + "".join(out) + "".join(months) + pin + legend
             + f'<text x="{24 + 5 * 15 + 6}" y="{h - 23}" class="m">less → more</text>')
-    style = f""".t{{font-size:26px;font-weight:700;fill:{TEXT}}}.m{{font-size:10px;fill:{MUTED}}}.cl{{font-size:9.5px;fill:{MUTED};letter-spacing:.08em}}.p{{font-size:10.5px;font-weight:600;fill:{GREEN}}}""" + motion(f"""
-.b{{animation:rise .9s cubic-bezier(.2,.8,.2,1) both;transform-box:fill-box;transform-origin:50% 100%}}
+    style = f""".t{{font-size:26px;font-weight:700;fill:{TEXT}}}.m{{font-size:10px;fill:{MUTED}}}.cl{{font-size:9.5px;fill:{MUTED};letter-spacing:.08em}}.p{{font-size:10.5px;font-weight:600;fill:{GREEN}}}{shades}""" + motion(f"""
+.b{{animation:lift .6s cubic-bezier(.2,.8,.2,1) both}}
+@keyframes lift{{from{{transform:translateY(16px);opacity:0}}to{{transform:none;opacity:1}}}}
 .cb{{animation:rise .65s cubic-bezier(.2,.8,.2,1) both;transform-box:fill-box;transform-origin:50% 100%}}
-.pin{{animation:fade .6s 2.2s both}}
+.pin{{animation:fade .5s 1.6s both}}
 @keyframes rise{{from{{transform:scaleY(0);opacity:0}}to{{transform:none;opacity:1}}}}
 @keyframes fade{{from{{opacity:0}}to{{opacity:1}}}}
 @media (prefers-reduced-motion:reduce){{.b,.cb,.pin{{animation:none}}}}""")
@@ -252,7 +305,7 @@ def project_card(repo, title, pitch, link, tag, info, weeks, commits, first, las
     w, h = 425, 196
     lang = info.get("language") or "—"
     lc = LANG_COLORS.get(lang, MUTED)
-    host = (link or info.get("homepage") or "").replace("https://", "").replace("http://", "").rstrip("/")
+    host = (link or "").replace("https://", "").replace("http://", "").rstrip("/")
     desc = "".join(f'<text x="22" y="{86 + i * 18}" class="d">{esc(l)}</text>' for i, l in enumerate(textwrap.wrap(pitch, 52)[:2]))
     # commit sparkline
     top = max(weeks) or 1
@@ -270,11 +323,11 @@ def project_card(repo, title, pitch, link, tag, info, weeks, commits, first, las
     end_x, end_y = pts[-1]
     if host:
         link_txt = f"↗ {esc(host)}"
-        dot_x = w - 22 - len(host) * 6.0 - 16
+        dot_x = w - 22 - len(host) * 6.1 - 22
         status_dot = f'<circle class="dot" cx="{dot_x:.1f}" cy="24.5" r="2.8" fill="{GREEN}"/>'
     else:
         link_txt = "↗ source"
-        status_dot = f'<circle cx="{w - 75}" cy="24.5" r="2.8" fill="none" stroke="{MUTED}" stroke-width="1.2"/>'
+        status_dot = f'<circle cx="{w - 80}" cy="24.5" r="2.8" fill="none" stroke="{MUTED}" stroke-width="1.2"/>'
     tag_w = len(tag) * 5.8 + 14
     tag_x = w - 22 - tag_w
     tag_el = (
@@ -296,7 +349,7 @@ def project_card(repo, title, pitch, link, tag, info, weeks, commits, first, las
     style = f""".r{{font-size:11px;fill:{MUTED}}}.t{{font-size:18px;font-weight:700;fill:{TEXT}}}.d{{font-size:12px;fill:#9da7b3}}.m{{font-size:10px;fill:{MUTED}}}.l{{font-size:10px;font-weight:600;fill:{GREEN}}}.tg{{font-size:8.5px;font-weight:600;fill:{MUTED};letter-spacing:.07em}}""" + motion("""
 .s{stroke-dasharray:1;animation:draw 1.6s .3s cubic-bezier(.4,0,.2,1) both}
 .a{animation:fade 1s 1.2s both}
-.dot{animation:blink 2.4s ease-in-out infinite}
+.dot{animation:blink 2.4s ease-in-out 3}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes blink{50%{opacity:.3}}
@@ -453,7 +506,7 @@ def journey():
     style = f""".w{{font-size:11px;font-weight:600;fill:{MUTED}}}.t{{font-size:14px;font-weight:700;fill:{TEXT}}}.o{{font-size:11px;fill:#9da7b3}}.b{{font-size:9px;font-weight:600;letter-spacing:.08em}}""" + motion("""
 .ln{stroke-dasharray:1;animation:draw 1.2s .1s ease-out both}
 .it{animation:in .6s cubic-bezier(.2,.8,.2,1) both}
-.pulse{animation:pulse 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.pulse{animation:pulse 1.8s ease-in-out 3;transform-box:fill-box;transform-origin:center}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
 @keyframes pulse{50%{transform:scale(1.7);opacity:.2}}
@@ -461,27 +514,14 @@ def journey():
     return frame(W, h, body, style, "Experience and education")
 
 
-# ---------- contact dock cards ----------
-def contact_card(label, value, glyph):
-    w, h = 278, 66
-    body = (
-        f'<rect x="16" y="15" width="36" height="36" rx="8" fill="#0e4429" stroke="#238636"/>'
-        f'<text x="34" y="38" class="g" text-anchor="middle">{esc(glyph)}</text>'
-        f'<text x="64" y="28" class="l">{esc(label)}</text>'
-        f'<text x="64" y="47" class="v">{esc(value)}</text>'
-        f'<text x="{w - 16}" y="38" class="ar" text-anchor="end">→</text>'
-    )
-    style = f""".g{{font-size:15px;font-weight:700;fill:{GREEN}}}.l{{font-size:9.5px;font-weight:600;fill:{MUTED};letter-spacing:.09em}}.v{{font-size:12.5px;font-weight:600;fill:{TEXT}}}.ar{{font-size:13px;fill:{MUTED}}}"""
-    return frame(w, h, body, style, f"{label}: {value}")
-
-
 def commit_history(repo, bins=40):
-    """Commits bucketed over the repo's life (first to last commit), plus the first and last dates."""
+    """Commits (only my own in a NOT_MY_CODE repo) bucketed over the repo's life (first to last commit), plus the first and last dates."""
     dates = []
     try:
         for page in range(1, 6):
             batch = api(f"repos/{USER}/{repo}/commits?per_page=100&page={page}") or []
-            dates += [dt.datetime.fromisoformat(c["commit"]["author"]["date"].replace("Z", "+00:00")) for c in batch]
+            dates += [dt.datetime.fromisoformat(c["commit"]["author"]["date"].replace("Z", "+00:00")) for c in batch
+                      if repo not in NOT_MY_CODE or (c["author"] or {}).get("login") == USER]
             if len(batch) < 100:
                 break
     except urllib.error.HTTPError as e:  # an empty repo answers 409
@@ -510,21 +550,24 @@ def main():
     write("skyline.svg", skyline(days, stats(days)))
     repos = {r["name"]: r for r in api(f"users/{USER}/repos?per_page=100&type=owner")}
     own = [r for r in repos.values() if not r["fork"] and r["name"] != USER]
+    f = repos[FEATURED["repo"]]
+    write("obsidra.svg", featured(f, api(f"repos/{USER}/{f['name']}/releases?per_page=100") or [],
+                                  f["stargazers_count"] >= max(r["stargazers_count"] for r in own)))
+    mine = [r for r in own if r["name"] not in NOT_MY_CODE]
     langs = {}
-    for r in own:
-        for k, v in (api(f"repos/{USER}/{r['name']}/languages") or {}).items():
+    cards = [p for p in PROJECTS if p[0] in repos]  # a renamed or private repo drops out
+    with ThreadPoolExecutor(8) as pool:
+        per_repo = pool.map(lambda r: api(f"repos/{USER}/{r['name']}/languages") or {}, mine)
+        histories = pool.map(lambda p: commit_history(p[0]), cards)
+    for shares in per_repo:
+        for k, v in shares.items():
             langs[k] = langs.get(k, 0) + v
-    write("stack.svg", stack(langs, len(own)))
-    for repo, title, pitch, link, tag in PROJECTS:
-        if repo not in repos:
-            print(f"skip {repo}: not found")
-            continue
-        write(f"projects/{repo}.svg", project_card(repo, title, pitch, link, tag, repos[repo], *commit_history(repo)))
+    write("stack.svg", stack(langs, len(mine)))
+    for (repo, title, pitch, link, tag), history in zip(cards, histories):
+        write(f"projects/{repo}.svg", project_card(repo, title, pitch, link, tag, repos[repo], *history))
     write("recent.svg", recent_log(fetch_recent_commits(own, limit=4)))
     write("journey.svg", journey())
-    for slug, label, value, glyph in CONTACTS:
-        write(f"contact/{slug}.svg", contact_card(label, value, glyph))
-    print(f"spotlight, skyline, {len(PROJECTS)} cards, recent, stack ({len(own)} repos), journey, {len(CONTACTS)} contacts")
+    print(f"obsidra, spotlight, skyline, {len(cards)} cards, recent, stack ({len(mine)} repos), journey")
 
 
 if __name__ == "__main__":

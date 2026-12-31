@@ -11,6 +11,12 @@
 
 **MD. Emon Miah** · Full-stack engineer · Next.js, TypeScript, Node.js, PostgreSQL · real-time, voice AI & payments
 
+<h3><code>maremon7415 ~ % open ~/obsidra</code></h3>
+
+<a href="https://github.com/maremon7415/obsidra"><img src="./obsidra.svg" width="860" alt="Obsidra, my most starred open-source project: a fast, good-looking file manager for every Linux distro, written in Rust with GTK 4" /></a>
+
+<h3><code>maremon7415 ~ % cat ~/current</code></h3>
+
 <a href="https://sanuniacademy.com"><img src="./spotlight.svg" width="860" alt="Currently building San Uni Academy, a production LMS with its own live classroom" /></a>
 
 <h3><code>maremon7415 ~ % contributions --last-year</code></h3>
@@ -21,20 +27,16 @@
 
 <table>
   <tr>
-    <td><a href="https://dent-assis.vercel.app"><img src="./projects/dent_assis.svg" width="425" alt="Dent-Assist" /></a></td>
-    <td><a href="https://project-pulse-pi.vercel.app"><img src="./projects/project-pulse.svg" width="425" alt="Project Pulse" /></a></td>
+    <td><a href="https://github.com/maremon7415/querymancer"><img src="./projects/querymancer.svg" width="425" alt="Querymancer, an open-source database manager" /></a></td>
+    <td><a href="https://github.com/maremon7415/hyaline"><img src="./projects/hyaline.svg" width="425" alt="Hyaline, a liquid-glass desktop for KDE Plasma 6" /></a></td>
+  </tr>
+  <tr>
+    <td><a href="https://noorquran.io"><img src="./projects/holy_quran.svg" width="425" alt="Noor Quran" /></a></td>
+    <td><a href="https://dent.emon.pro"><img src="./projects/dent_assis.svg" width="425" alt="Dent-Assist" /></a></td>
   </tr>
   <tr>
     <td><a href="https://code-bridge-one.vercel.app"><img src="./projects/codeBridge_live.svg" width="425" alt="CodeBridge Live" /></a></td>
-    <td><a href="https://bismillah-agro.vercel.app"><img src="./projects/bismillah_agro.svg" width="425" alt="Bismillah Agro" /></a></td>
-  </tr>
-  <tr>
-    <td><a href="https://github.com/maremon7415/EvidenceVault_RequestFulfillmentUI"><img src="./projects/EvidenceVault_RequestFulfillmentUI.svg" width="425" alt="Evidence Vault" /></a></td>
-    <td><a href="https://holy-quran-chi.vercel.app"><img src="./projects/holy_quran.svg" width="425" alt="Holy Quran" /></a></td>
-  </tr>
-  <tr>
-    <td><a href="https://chitchat-1h8wz.sevalla.app"><img src="./projects/chat_app.svg" width="425" alt="Chit-Chat" /></a></td>
-    <td><a href="https://myshop-backend-theta.vercel.app"><img src="./projects/FullStackEcommece.svg" width="425" alt="Full-Stack Store" /></a></td>
+    <td><a href="https://github.com/maremon7415/bismillah_agro"><img src="./projects/bismillah_agro.svg" width="425" alt="Bismillah Agro" /></a></td>
   </tr>
 </table>
 

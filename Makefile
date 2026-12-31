@@ -14,7 +14,7 @@ help:
 	@echo "make preview          render README.md like GitHub does and serve it on http://localhost:$(PORT)/.preview.html"
 	@echo "make check            build everything and confirm every SVG parses"
 	@echo "make publish m=\"msg\"  commit everything and push (goes live on github.com/maremon7415)"
-	@echo "make streak           if GitHub shows no contribution today, refresh the art and push it"
+	@echo "make streak           once a day: refresh the art and push it as one commit"
 	@echo "make streak-install   run make streak automatically at 18:00, 21:00 and 23:15 (systemd user timer)"
 
 setup:

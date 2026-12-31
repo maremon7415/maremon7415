@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
-# Refresh the profile art and push it (stands in for the Actions workflow while the account's Actions are locked).
-# With no contribution today it pushes even when nothing changed, to keep the streak.
+# Once a day: refresh the profile art and push it as one commit, which also keeps the contribution streak.
+# The timer runs three times each evening; the later runs only act if the earlier ones failed.
+# --force refreshes and pushes again on the same day.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+msg="chore: refresh profile art"
 today=$(date +%F)
-count=$(python3 -c "import sys; sys.path.insert(0, 'scripts'); from build_art import fetch_days; print({d['date']: d['count'] for d in fetch_days()}.get('$today', 0))")
 git pull --rebase --autostash --quiet
-python3 scripts/build_art.py >/dev/null
-GITHUB_TOKEN="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}" python3 scripts/build_sections.py >/dev/null  # token optional, only raises the API rate limit
-git add -- '*.svg' projects data   # generated files only, never half-done README edits
-if [ "$count" -gt 0 ] && [ "${1:-}" != "--force" ] && git diff --cached --quiet; then
-  echo "$today: art unchanged, nothing to push"
+git push --quiet   # a commit that an earlier run could not push
+if [ "${1:-}" != "--force" ] && [ "$(git log -1 --grep="^$msg" --date=format-local:%F --format=%cd)" = "$today" ]; then
+  echo "$today: already refreshed"
   exit 0
 fi
-git commit --quiet --allow-empty -m "chore: refresh profile art"
+# token optional, only raises the API rate limit; a failed build must not cost the streak
+{ python3 scripts/build_art.py && GITHUB_TOKEN="${GITHUB_TOKEN:-$(gh auth token 2>/dev/null || true)}" python3 scripts/build_sections.py; } >/dev/null \
+  || echo "art build failed, committing what is there" >&2
+git add -- '*.svg' projects data   # generated files only, never half-done README edits
+git commit --quiet --allow-empty -m "$msg"
 git push --quiet
 echo "$today: pushed $(git rev-parse --short HEAD)"

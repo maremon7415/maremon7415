@@ -18,6 +18,22 @@ FONT = "'JetBrains Mono','Fira Code',ui-monospace,SFMono-Regular,Menlo,monospace
 PALETTE = ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"]
 
 
+# Grey bars that show first and fade as the content arrives. GitHub allows no placeholder before an image has downloaded.
+SKELETON_CSS = "" if STATIC else """
+.sk{opacity:0;animation:sk .7s ease-in-out}
+.bd{animation:bd .4s .3s ease-out both}
+@keyframes sk{0%,60%{opacity:1}30%{opacity:.45}to{opacity:0}}
+@keyframes bd{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sk,.bd{animation:none}}"""
+
+
+def skeleton(w, h):
+    if STATIC:
+        return ""
+    bars = "".join(f"M24 {y}h{(w - 48) * k:.0f}v12H24z" for y, k in zip(range(52, h - 24, 28), [.35, .9, .7, .8] * 9))
+    return f'<path class="sk" fill="#1b222c" d="{bars}"/>'
+
+
 def fetch_days():
     # shortcut: GitHub's public contributions fragment is undocumented, switch to the GraphQL API if it changes
     req = urllib.request.Request(
@@ -122,7 +138,7 @@ def stats_card(days, s):
 .cell{animation:in .5s ease-out both}
 .roll{animation:roll 1.1s cubic-bezier(.2,.8,.2,1) both}
 .bar{animation:grow .7s cubic-bezier(.2,.8,.2,1) both;transform-box:fill-box;transform-origin:50% 100%}
-.dot{animation:blink 2.2s ease-in-out infinite}
+.dot{animation:blink 2.2s ease-in-out 3}
 @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes roll{from{transform:none}to{transform:translateY(var(--y))}}
 @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
@@ -141,12 +157,13 @@ text{{font-family:{FONT}}}
 .h{{font-size:12px;font-weight:600;fill:#7d8590}}
 .l{{font-size:10px;fill:#7d8590;text-transform:uppercase;letter-spacing:.08em}}
 .u{{font-size:11px;fill:#7d8590}}
-.m{{font-size:10px;fill:#7d8590}}{anim}
+.m{{font-size:10px;fill:#7d8590}}{anim}{SKELETON_CSS}
 </style>
 <rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="10" fill="#0d1117" stroke="#30363d"/>
 <text x="{gx}" y="25" class="h"><tspan fill="#39d353">maremon7415</tspan> ~ % gh stats</text>
 {dots}
-{"".join(parts)}
+{skeleton(w, h)}
+<g class="bd">{"".join(parts)}</g>
 </svg>
 """
 
