@@ -1,6 +1,6 @@
 {
  "stats": {
-  "total": 5954,
+  "total": 5959,
   "current": 39,
   "longest": 51,
   "best": {
@@ -1859,7 +1859,12 @@
   {
    "date": "2027-01-01",
    "level": 1,
-   "count": 1
+   "count": 6
+  },
+  {
+   "date": "2027-01-02",
+   "level": 0,
+   "count": 0
   }
  ]
 }
